@@ -91,8 +91,8 @@ free-threaded) or OS; or `pip check` fails in an installed environment.
   `ci/config.yml`.
 
 ### CI (`.github/workflows/`, `.github/actions/`, `ci/`)
-- Do not repeat what zizmor (medium and above, including its excessive-permissions audit) or actionlint report;
-  raise a `permissions` problem only when it is concrete and those tools would not flag it.
+- Do not repeat a finding zizmor or actionlint actually reported for this change; raise any other concrete
+  workflow problem, including a `permissions` grant broader than the job needs.
 - Job/check names are referenced by the master ruleset and downstream tooling: renames are high.
 - Scanners that upload results (Coverity) run the upload only on `master`.
 - `ci/` scripts: standard library plus the tools in their docstring; selector/skip parsing must match
