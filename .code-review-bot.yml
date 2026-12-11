@@ -46,8 +46,8 @@ guidance:
     8. Check the PR description against the diff; maintainers ask for it to be rewritten
        when it claims something the diff does not do.
 
-    Do not report: style that black, isort, flake8, cython-lint, clang-format, codespell,
-    actionlint or shellcheck enforce, or a workflow finding zizmor
+    Do not report: style that black, isort, flake8, cython-lint, clang-format, codespell
+    or shellcheck enforce, or a workflow finding actionlint or zizmor
     actually reported for this change; failures of the internal check named
     `CI` whose log is not readable; "no unit tests" on CI-, docs- or packaging-only PRs.
     Never give an overall "looks good" when a file that holds C, Cython or build logic was

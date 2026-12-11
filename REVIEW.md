@@ -108,9 +108,9 @@ free-threaded) or OS; or `pip check` fails in an installed environment.
   that now rewrites or rejects files, a dropped Python version); no style or changelog-reading comments.
 
 ## Do not report
-- Anything enforced by pre-commit here: black, isort, flake8 (+docstrings, bugbear), cython-lint,
-  double-quote-cython-strings, clang-format, codespell, pylint `--errors-only`, shellcheck, actionlint,
-  gitleaks, pretty-format-toml, end-of-file/whitespace hooks; and a workflow finding zizmor actually
+- Style and lint enforced by pre-commit here: black, isort, flake8 (+docstrings, bugbear), cython-lint,
+  double-quote-cython-strings, clang-format, codespell, pylint `--errors-only`, shellcheck, gitleaks,
+  pretty-format-toml, end-of-file/whitespace hooks; and a workflow finding actionlint or zizmor actually
   reported for this change.
 - The internal check named `CI` (cicd.intel.com) when its log is not readable; say nothing rather than
   "cause unclear".
