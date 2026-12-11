@@ -127,8 +127,9 @@ guidance:
         build.sh must fail on error (bash -e).
     - path: '.github/workflows/*'
       instructions: |
-        Do not repeat findings zizmor (medium and above) or actionlint report; a permission broader
-        than the job needs is still worth a finding, since neither tool judges that. Check what they cannot: renaming a job or check breaks the master
+        Do not repeat findings zizmor (medium and above, including its excessive-permissions
+        audit) or actionlint report; raise a permissions problem only when it is concrete and
+        those tools would not flag it. Check what they cannot: renaming a job or check breaks the master
         ruleset (it requires the 3.14 Test checks by name) and downstream tooling; conda
         3.14+ variants and conda-job legs must request an explicit ABI (a bare 3.14 resolved to
         free-threaded); setup-python legs take plain 3.14 / 3.14t;
