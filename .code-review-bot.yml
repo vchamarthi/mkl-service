@@ -2,9 +2,9 @@
 # Curated from the repository's history: ~200 merged PRs (#73-#278), maintainer review
 # threads on 33 substantive PRs, the regressions that were fixed after merge
 # (#175->#193, #177->#201, #174->#222), the owners' AGENTS.md / copilot-instructions.md,
-# and grades of the live bot's first reviews (#275, #279). Evidence per rule: EVIDENCE.md.
+# and grades of the live bot's first reviews (#275, #279). Evidence per rule: in the pull request that added this file.
 # The owners' AGENTS.md files already reach the reviewer; nothing here restates them
-# except where CONFLICTS.md explains why (nested-guide size cap).
+# except where that pull request explains why (nested-guide size cap).
 
 reviews:
   enabled: true
@@ -143,11 +143,11 @@ guidance:
       instructions: |
         Keep a Changelog format: entries go under ## [dev] (MM/DD/YYYY) in Added / Changed /
         Removed / Fixed, each ending with a [gh-N] link. A release PR replaces [dev] with the
-        version and date and must match mkl/_version.py. Do not add extra sections.
+        version and date; the version must match mkl/_version.py (which holds no date). Do not add extra sections.
     - path: 'mkl/_version.py'
       instructions: |
         Release PRs set X.Y.Z; the next PR starts X.Y+1.0dev0 and adds an empty
-        [dev] CHANGELOG stub (Added / Changed / Fixed). The conda version comes from the git tag, so a version bump without
+        [dev] CHANGELOG stub (Added / Changed / Removed / Fixed, as needed). The conda version comes from the git tag, so a version bump without
         a tag plan should be noted.
     - path: '**/AGENTS.md'
       instructions: |

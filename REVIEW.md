@@ -42,8 +42,8 @@ free-threaded) or OS; or `pip check` fails in an installed environment.
 6. Flag `import numpy` at module level in tests; numpy is not installed in CI and must come through
    `pytest.importorskip("numpy")` inside the test.
 7. Flag a Python version added or dropped in only one of `conda-recipe/conda_build_config.yaml` (`python:` list,
-   conda packages) and the `pyproject.toml` classifiers (wheels), or a 3.14+/3.15+ entry or matrix row without
-   an explicit ABI (`*_cp314` / `*_cp314t`).
+   conda packages) and the `pyproject.toml` classifiers (wheels), or a 3.14+/3.15+ conda variant or conda-job
+   matrix row without an explicit ABI (`*_cp314` / `*_cp314t`); `setup-python` jobs take plain `3.14`/`3.14t`.
 8. Flag `mkl` in `[project].dependencies` of `pyproject.toml`.
 9. Flag a new test file not added to the `install_sources` list in `meson.build`, or any install rule that
    would ship non-Python files (AGENTS.md) inside the package.
@@ -98,12 +98,13 @@ free-threaded) or OS; or `pip check` fails in an installed environment.
   conda-build's semantics.
 
 ### Release / version bumps (`mkl/_version.py`, `CHANGELOG.md`)
-- Release PR: `_version.py` and the CHANGELOG heading carry the same version and date.
-- Next dev cycle: `X.Y.0dev0` plus an empty `## [dev] (MM/DD/YYYY)` stub (Added / Changed / Fixed).
+- Release PR: `_version.py` and the CHANGELOG heading carry the same version; the date is in the heading only.
+- Next dev cycle: `X.Y.0dev0` plus an empty `## [dev] (MM/DD/YYYY)` stub (Added / Changed / Removed / Fixed, as needed).
 - Backports to `maintenance/*` are titled "Backport gh-N"; check the diff matches that PR.
 
 ### Bot bumps (dependabot `autoupdate` label, pre-commit)
-- Nothing beyond: the SHA matches the version comment. Do not comment on content.
+- Check the SHA matches the version comment. Report only behavior changes the bump brings (a pre-commit hook
+  that now rewrites or rejects files, a dropped Python version); no style or changelog-reading comments.
 
 ## Do not report
 - Anything enforced by pre-commit here: black, isort, flake8 (+docstrings, bugbear), cython-lint,
