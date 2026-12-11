@@ -110,7 +110,8 @@ free-threaded) or OS; or `pip check` fails in an installed environment.
 ## Do not report
 - Anything enforced by pre-commit here: black, isort, flake8 (+docstrings, bugbear), cython-lint,
   double-quote-cython-strings, clang-format, codespell, pylint `--errors-only`, shellcheck, actionlint,
-  gitleaks, pretty-format-toml, end-of-file/whitespace hooks; and workflow findings zizmor reports.
+  gitleaks, pretty-format-toml, end-of-file/whitespace hooks; and a workflow finding zizmor actually
+  reported for this change.
 - The internal check named `CI` (cicd.intel.com) when its log is not readable; say nothing rather than
   "cause unclear".
 - "No unit tests" on PRs that change only CI, docs, AGENTS.md or packaging; CI runs are their test.

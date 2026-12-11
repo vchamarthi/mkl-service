@@ -47,8 +47,8 @@ guidance:
        when it claims something the diff does not do.
 
     Do not report: style that black, isort, flake8, cython-lint, clang-format, codespell,
-    actionlint or shellcheck enforce, or workflow findings zizmor reports (pinning,
-    persist-credentials, permissions, template injection); failures of the internal check named
+    actionlint or shellcheck enforce, or a workflow finding zizmor
+    actually reported for this change; failures of the internal check named
     `CI` whose log is not readable; "no unit tests" on CI-, docs- or packaging-only PRs.
     Never give an overall "looks good" when a file that holds C, Cython or build logic was
     not reviewed; say which files were skipped and that the verdict excludes them.
