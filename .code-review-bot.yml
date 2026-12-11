@@ -1,0 +1,183 @@
+# .code-review-bot.yml for IntelPython/mkl-service
+# Curated from the repository's history: ~200 merged PRs (#73-#278), maintainer review
+# threads on 33 substantive PRs, the regressions that were fixed after merge
+# (#175->#193, #177->#201, #174->#222), the owners' AGENTS.md / copilot-instructions.md,
+# and grades of the live bot's first reviews (#275, #279). Evidence per rule: in the pull request that added this file.
+# The owners' AGENTS.md files already reach the reviewer; nothing here restates them
+# except where that pull request explains why (nested-guide size cap).
+
+reviews:
+  enabled: true
+  automatic: true
+  drafts: false                 # drafts are reviewed when someone asks
+  base_branches:
+    - '^master$'                # default branch
+    - '^maintenance/'           # release branches, e.g. maintenance/2.9.x (backports land here)
+  profile: chill
+
+scope:
+  exclude: []                   # the tree has no generated, vendored or lock files
+
+guidance:
+  instructions: |
+    mkl-service is the Python control layer for oneMKL used by NumPy/SciPy and by mkl_fft,
+    mkl_random, mkl_umath and dpnp. Breaking here means: a public name or signature in
+    mkl/__init__.py changes, an MKLMemory invariant is lost, the package stops building or
+    importing on a supported MKL/Python/OS, or `pip check` fails in an installed env.
+
+    1. Memory safety in mkl/_mkl_memory.pyx is the top risk. Treat any change to realloc,
+       __getbuffer__/__releasebuffer__, the copy constructor, tobytes or the reference-count
+       check as critical until the diff shows the guard is kept on GIL and free-threaded builds.
+    2. Old MKL must keep building. A new or removed MKL constant must go through the
+       #ifndef shim in mkl/_mkl_service.pxd and be skipped at run time by its sentinel.
+    3. Every user-visible change needs a CHANGELOG.md line under the [dev] section with a
+       [gh-N] link; flag its absence (low) on code, build and packaging PRs.
+    4. A behaviour change or bug fix needs a test in mkl/tests/ that fails without it. A
+       test that can pass when the code path is never reached (every call refused, every
+       outcome allowed) is no test: flag it as high.
+    5. The conda packages take their Python versions from the python: list of
+       conda-recipe/conda_build_config.yaml, the wheels from the pyproject.toml classifiers.
+       Flag a PR that adds or drops a version in one and not the other, or that writes a
+       version number into an AGENTS.md.
+    6. Never add `mkl` to [project].dependencies in pyproject.toml (it broke pip check).
+    7. When a PR adds, renames or removes a file, workflow, build option or test file,
+       check the AGENTS.md lists, README build section and meson.build install lists name
+       it; stale guidance has been asked for on most large PRs here.
+    8. Check the PR description against the diff; maintainers ask for it to be rewritten
+       when it claims something the diff does not do.
+
+    Do not report: style that black, isort, flake8, cython-lint, clang-format, codespell
+    or shellcheck enforce, or a workflow finding actionlint or zizmor
+    actually reported for this change; failures of the internal check named
+    `CI` whose log is not readable; "no unit tests" on CI-, docs- or packaging-only PRs.
+    Never give an overall "looks good" when a file that holds C, Cython or build logic was
+    not reviewed; say which files were skipped and that the verdict excludes them.
+  path_instructions:
+    - path: 'mkl/_mkl_memory.pyx'
+      instructions: |
+        Critical-risk file. Check on every change: realloc refuses while a buffer is
+        exported, while another thread resizes, and (refcheck=True) while shared; the GIL
+        is not released between those checks and the pointer store. __getbuffer__ claims
+        exported_buffers before filling and gives the claim back if the fill raises.
+        Reading another MKLMemory's block claims a buffer on it first, in try/finally.
+        The reference check stays keyed on the Python version, not on Py_GIL_DISABLED.
+        Alignment must be a power of two; num*elem_size must be checked for overflow;
+        unknown keywords must raise. __reduce__ rebuilds type(self). A change to any of
+        these needs a matching test in mkl/tests/test_mkl_memory.py and an update of
+        mkl/AGENTS.md if the invariant itself changes.
+    - path: 'mkl/_py_mkl_service.pyx'
+      instructions: |
+        Public functions keep their names, arguments and return types; removing an
+        accepted string (ISA, CNR branch, domain) is a breaking change that needs a
+        CHANGELOG "Removed" entry. Constants missing from older MKL must use the -1/-2
+        sentinels from the .pxd shim and be added to the lookup tables only when present.
+        set/get pairs (cbwr, vml mode) must round-trip. Keep the
+        freethreading_compatible directive.
+    - path: 'mkl/_mkl_service.pxd'
+      instructions: |
+        A constant added or removed by an MKL release goes in the version-compat shim
+        (#ifndef ... #define ... -1 or -2), not in the plain `cdef extern from "mkl.h"`
+        block, or builds against MKL older than the newest one break (2.7.0 shipped broken
+        this way). Integer types must match mkl.h, also under the ilp64 build option.
+    - path: 'mkl/_mklinitmodule.c'
+      instructions: |
+        Must keep declaring Py_MOD_GIL_NOT_USED under Py_GIL_DISABLED so importing mkl does
+        not re-enable the GIL. Changes to the MKL_THREADING_LAYER / OpenMP vendor handling
+        alter threading for every MKL user in the process: ask which layer was tested.
+        Linux RTLD_GLOBAL preload and the macOS/Windows paths must each stay working.
+    - path: 'mkl/__init__.py'
+      instructions: |
+        Every public name is imported explicitly and listed in __all__; no star imports,
+        and helpers (sys, ctypes, RTLD_for_MKL, _init_helper) are deleted from the
+        namespace after use. _mklinit must be imported inside RTLD_for_MKL before the
+        Cython modules. Removing or renaming a name in __all__ is high.
+    - path: 'mkl/_init_helper.py'
+      instructions: |
+        Windows-only DLL path setup for a plain venv (pip install mkl-service with the mkl
+        wheel). Check it stays a no-op on conda and non-Windows, and that a change is tested
+        in a real venv, since the conda test envs never take this path.
+    - path: 'mkl/tests/*'
+      instructions: |
+        Flag a test that passes when the behaviour is absent: realloc tests where every
+        call may be refused, concurrency tests that count no successful outcomes, content
+        checks without a pointer check on copies, error checks that match several messages.
+        numpy may only be used through pytest.importorskip inside the test. Tests that
+        finalize MKL state (version queries) must stay at the end of the module. A test that
+        resizes an allocation other threads can reach is a bug, not a test.
+    - path: 'meson.build'
+      instructions: |
+        Test files are installed from an explicit install_sources list: a new test file must
+        be added there, and no non-Python file (AGENTS.md) may be installed. Emit one
+        -Wl,-rpath per path (a colon-joined rpath broke macOS). Keep MSVC
+        /experimental:c11atomics scoped to the _mkl_memory target. A new meson.options entry
+        needs a README build-option row and a CHANGELOG line.
+    - path: 'pyproject.toml'
+      instructions: |
+        `mkl` must not appear in [project].dependencies; run-time MKL for wheels comes from
+        [tool.gh-ci] pin-compatible. A Python classifier change must match the python: list
+        in conda-recipe/conda_build_config.yaml. Changes to the cibuildwheel repair commands
+        or hardening flags change every shipped wheel: ask for the CI run that shows the
+        wheel tag, RUNPATH and RELRO.
+    - path: 'conda-recipe/*'
+      instructions: |
+        The recipe follows conda-forge/mkl-service-feedstock; flag a divergence the PR does
+        not explain. Each python: entry is a full spec with an explicit ABI (3.14.* *_cp314
+        or *_cp314t), no selectors, no duplicates. The test section must keep `pip check`
+        and `pytest --pyargs mkl`; test-only deps go in test: requires and in ci/config.yml.
+        build.sh must fail on error (bash -e).
+    - path: '.github/workflows/*'
+      instructions: |
+        Do not repeat a finding zizmor or actionlint actually reported for this change; raise
+        any other concrete workflow problem, including a permissions grant broader than the job
+        needs. Check what they cannot: renaming a job or check breaks the master
+        ruleset (it requires the 3.14 Test checks by name) and downstream tooling; conda
+        3.14+ variants and conda-job legs must request an explicit ABI (a bare 3.14 resolved to
+        free-threaded); setup-python legs take plain 3.14 / 3.14t;
+        upload-to-dashboard steps (Coverity) run only on master; a workflow's own Python
+        matrix stays in step with the recipe when it builds the same packages.
+    - path: 'ci/*'
+      instructions: |
+        Scripts use the Python standard library plus the tools named in their docstring.
+        Matrix parsing must agree with conda-build's own selector and skip semantics; ask
+        for the input that shows it when a parser changes. Keep ci/README.md, ci/config.yml
+        and intel-ci.yml artifact names in step.
+    - path: 'CHANGELOG.md'
+      instructions: |
+        Keep a Changelog format: entries go under ## [dev] (MM/DD/YYYY) in Added / Changed /
+        Removed / Fixed, each ending with a [gh-N] link. A release PR replaces [dev] with the
+        version and date; the version must match mkl/_version.py (which holds no date). Do not add extra sections.
+    - path: 'mkl/_version.py'
+      instructions: |
+        Release PRs set X.Y.Z; the next PR starts X.Y+1.0dev0 and adds an empty
+        [dev] CHANGELOG stub (Added / Changed / Removed / Fixed, as needed). The conda version comes from the git tag, so a version bump without
+        a tag plan should be noted.
+    - path: '**/AGENTS.md'
+      instructions: |
+        Check every path, workflow, file and command the edited text names exists in this
+        PR's tree. Version numbers, compiler pins and Python lists must not be restated:
+        point to conda_build_config.yaml or pyproject.toml instead.
+
+conversation:
+  ask: true
+  learnings: true
+
+approval:
+  # INACTIVE: the owners have not agreed to bot approval. Ready, conservative policy if they do.
+  enabled: false
+  classes: [docs]
+  max_changed_lines: 200
+  never_paths:
+    - '.github/*'
+    - 'ci/*'
+    - 'conda-recipe/*'
+    - 'mkl/*'
+    - 'meson.build'
+    - 'meson.options'
+    - 'pyproject.toml'
+    - '.pre-commit-config.yaml'
+    - '.clang-format'
+    - '.flake8'
+  skip_authors:
+    - 'dependabot[bot]'
+  outside_contributors: false
+  self_resolved_threads: false
